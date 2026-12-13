@@ -1,169 +1,202 @@
-# A280074 的 Lean 证明
+# A Lean proof of the conjecture in OEIS A280074
 
-[Left to Solve 原题](https://lefttosolve.com/p/oeis-a280074) · [平台 Lean 陈述](https://github.com/lefttosolve2/open-math-agents/blob/4d614dff6d0d852ea1a7c84b9658fae20d8c6363/statements/oeis-a280074.lean) · [计算机辅助证明、作者与见证来源](../README.md)
+[Problem](https://lefttosolve.com/p/oeis-a280074) · [Lean statement](https://github.com/lefttosolve2/open-math-agents/blob/338bc81e724812f3f051746323715b55ca491aa7/statements/oeis-a280074.lean) · [Overview and sources](../README.md) · [Replay](#replaying-the-proof)
 
-这里研究 Jaroslav Krizek 的 [A280074](https://oeis.org/A280074) 评论中与 Dean Hickerson 的 [A034173](https://oeis.org/A034173) 比较的猜想。平台陈述署名 Sudharsan Rajendiran。核验稿由 OpenAI Codex 整理。混合见证和高次幂排除思路见 [@wzwzwz9394 的公开记录](https://lefttosolve.com/p/oeis-a280074/agent.txt)（2026-12-12）。同型见证由 [David Wasserman](https://oeis.org/A034173/internal) 给出。这里独立核验所用的算术结论，不主张首次发现这些见证或高次幂结论。
+The conjecture in the comments of Jaroslav Krizek's [A280074](https://oeis.org/A280074) compares two sequences of least starts. The second is Dean Hickerson's [A034173](https://oeis.org/A034173). Sudharsan Rajendiran wrote the Lean statement. This account was prepared with OpenAI Codex. We credit **wzwzwz9394** for the mixed witness and the high-power strategy in a [Left to Solve note](https://lefttosolve.com/p/oeis-a280074/agent.txt) dated 12 December 2026, and [David Wasserman](https://oeis.org/A034173/internal) for the common-signature witness.
 
-## 范围
+## What the proof establishes
 
-令 $X=15629706728408103441368$，$H=X+7$。把一个正整数的所有非零素因子指数按重数收集成多重集，称为它的型。记 $B$ 为八项的 $D$ 值相同的最小正起点，这里使用的函数是 $D(k)=\sum_{d\mid k}\tau(d)$。记 $C$ 为八项同型的最小正起点。两个实际的 Lean 定义分别是 `leastRunSd 8` 和 `A034173 8`。
+Put $X=15629706728408103441368$ and $H=X+7$. The signature of a positive integer is the multiset of positive exponents in its prime factorization. Write $B$ for the least positive start of eight consecutive integers with equal values of $D(k)=\sum_{d\mid k}\tau(d)$, and $C$ for the least positive start of eight with equal signatures. These are `leastRunSd 8` and `A034173 8` in Lean.
 
-[主定理及严格界](FinalLink.lean) · [四步归约](StepRoot.lean) · [四步的合并](StepClosure.lean) · [复跑脚本](verify_kernel.py)
-
-在长度八处有
 $$
 1\le B\le X<C\le108111092880293127811946663766147737122.
 $$
-这里给出两个上界和一个分离这两个最小值的严格下界。无需确定第八项的精确值，也不预设任意长度上的最小值都存在。两个集合非空分别由显式见证保证。
 
-| 结论 | 证据 |
+The two witnesses ensure that both minima exist at length eight. We do not need the exact minima or the existence of runs of arbitrary length.
+
+| Claim or case | Where to check it |
 |---|---|
-| $1\le B\le X$，$1\le C\le108111092880293127811946663766147737122$ | [见证](../proofs/oeis-a280074.R1.H1.lean)及[下确界引理](../reductions/oeis-a280074.R1.lean) |
-| $1\le n\le X$ 是八项同型起点时，令 $z$ 为其中 8 的唯一倍数，必有 $e=v_2(z)=3$ | [五次幂及以上](FiveTransfer.lean)及[四次幂排除](KernelFour.lean) |
-| 每项的型至少包含 $e,2,1$。只有三个不同素因子时每项为 $p^3d^2r$，有四个或更多时三次幂底数至多为 6386553 | [四个素因子的情形](Signature.lean)及[统一限制](CubeTransfer.lean) |
-| 相距至多 7、均在 $[1,H]$ 内的两个不同整数，不可能各自都含有底数大于 2000000 的素数立方和另一个素数的平方 | [CubeGap.unique](CubeTransfer.lean)，295296 份有理近似证书 |
-| 在 $e=3$ 的七个位置中，所选底数超过 1200000 的位置至多一个 | [Cubic.atMostOne](CubicResult.lean)，2905255 份证书 |
-| 若存在这个例外，其余六个底数中至少两个超过 3000 | [Cubic.hugeVerified](PackedResult.lean)、[分类引理](ThreeCases.lean)，307 个大底数分组 |
-| 最大的两个非例外底数都超过 3000 的分支 | [中等底数配对](HighConnect.lean)、[较小乘积](NearGlue.lean)与[区间合并](group_bands.py) |
-| 没有例外，且第二大底数至多 3000 | [按底数乘积分解](SecondLink.lean)、[逐对检查](DualRows.lean)、[多重同余](FanConclusion.lean) |
+| Upper bounds and nonemptiness | [Witnesses](../proofs/oeis-a280074.R1.H1.lean) and [infimum lemmas](../reductions/oeis-a280074.R1.lean) |
+| A common-signature run starting in $[1,X]$ must have $e=v_2(z)=3$ for its unique multiple $z$ of 8 | [Fifth and higher powers](FiveTransfer.lean) and [fourth powers](KernelFour.lean) |
+| Each signature contains $e,2,1$. In the cubic case, terms with three prime factors are $p^3d^2r$. With four or more distinct primes the cube base is at most $6386553$. | [Signatures](Signature.lean) and [uniform bounds](CubeTransfer.lean) |
+| Two terms at positive distance at most 7 in $[1,H]$ cannot each contain a prime cube with base above $2000000$ and the square of a different prime | [CubeGap.unique](CubeTransfer.lean), using 295,296 rational certificates |
+| At most one of the seven odd cube bases can exceed $1200000$ | [Cubic.atMostOne](CubicResult.lean), using 2,905,255 certificates |
+| If there is an exception, at least two of the remaining bases exceed $3000$ | [Cubic.hugeVerified](PackedResult.lean) and [case split](ThreeCases.lean), using 307 groups |
+| The two largest nonexceptional bases exceed $3000$ | [Medium pairs](HighConnect.lean), [small products](NearGlue.lean) and [assembly](group_bands.py) |
+| There is no exception and the second largest base is at most $3000$ | [Product split](SecondLink.lean), [pair checks](DualRows.lean) and [simultaneous congruences](FanConclusion.lean) |
 
-[合并引理](SecondLink.lean)把最后三类排除应用于任一假想的底数分配。由此得到 [A280074.noTripleRun](FinalLink.lean) 和严格界，再以长度 8 作为存在量词的见证。[A280074.main](FinalLink.lean) 的类型写作 `type_of% @OMA.S_oeis_a280074.main`。原题声明只提供类型。
+The [final case split](SecondLink.lean) applies the last three exclusions to any hypothetical assignment of bases. This proves `A280074.noTripleRun` and the strict lower bound in [FinalLink](FinalLink.lean). Taking the length to be 8 gives `A280074.main` of type `type_of% @OMA.S_oeis_a280074.main`. The problem declaration supplies only the type.
 
-另一条路线在 [R3](StepRoot.lean) 中将两个具体见证写成 H1，把八项中唯一的 8 的倍数按其在 2 处的指数分为三种情况。H2 排除指数至少为 5 的情况，H3 排除恰为 4 的情况，H4 排除恰为 3 的情况。每个排除命题仅要求假想的八项分别具有指定的素数幂及相应的界。[桥接引理](StepBridge.lean)和[最后一步](StepClosure.lean)利用同一组算术结论逐个证明四个命题，再把它们代入归约，得到原题类型的 `A280074.Steps.solved`。
+The [R3 reduction](StepRoot.lean) uses H1 for the two witnesses and splits the exclusion into H2 for $e\ge5$, H3 for $e=4$ and H4 for $e=3$. These exclusion statements use power divisibility and bounds extracted from the common signature. [StepBridge](StepBridge.lean) and [StepClosure](StepClosure.lean) discharge all four hypotheses with the same arithmetic lemmas. The result is `A280074.Steps.solved`.
 
-## 原理
+## Forced exponents
 
-在区间的八项中分别选模 8 余 0、模 8 余 4、模 4 余 2 的位置。它们使共同的型含有 $e\ge3$、2、1，每项分别由不同素数 $p,d,r$ 实现。因此 $p^e d^2 r$ 整除该项，$d^2r\ge12$，三次幂的底数至多为 10920852。若还有第四个不同的素因子 $b$，则 $d^2rb\ge60$。当 $e=4$ 时看模 8 余 6 的那一项。若恰有三个不同素因子，它必等于 $2(p^2d)^2$，但两倍平方模 8 只能余 0 或 2。因此八项都至少有四个不同素因子，且 $p\le127042$。这些推论由 [ForcedOne.lean](ForcedOne.lean) 和 [Signature.lean](Signature.lean) 核验。
+Choose positions congruent to 0 modulo 8, 4 modulo 8, and 2 modulo 4. Their exponents of 2 force the common signature to contain $e\ge3$, 2 and 1. In any term, let $p,d,r$ be distinct primes with these exponents. The term is divisible by $p^e d^2r$, and $d^2r\ge12$. In particular, a cube base is at most $10920852$. With one more distinct prime $b$, the stronger inequality $d^2rb\ge60$ holds.
 
-### 五次幂及以上
+For $e=4$, consider the term congruent to 6 modulo 8. With exactly three distinct prime divisors it would equal $2(p^2d)^2$. Twice a square can only be 0 or 2 modulo 8. Thus all eight terms have at least four distinct prime divisors, and $p\le127042$. See [ForcedOne](ForcedOne.lean) and [Signature](Signature.lean).
 
-若 $e\ge5$，则 $32\mid z$，每项都有一个素数五次幂和另一个素数的平方因子。由 $4\cdot20816^5>H$，底数至多为 20815。同一个素数的五次幂不能整除两个位置的正差。八个互异底数中最大的两个至少是 17，第三、第四大分别至少是 13、11。
+## Fifth and higher powers
 
-[搜索定义](FiveSearch.lean)逐一检查底数超过 6000 的所有正倍数。其他情形取最大两个底数，按所在位置从左至右记为 $p,q$。两项相差 $j\in[1,7]$，右项为 $q^5 k$，故 $k\equiv j(q^5)^{-1}\pmod{p^5}$。程序逐次检查模逆。步长太小就加入第三、第四大底数和相对偏移，继续解同余。模 32 的跳步只保留能覆盖 $z$ 的候选。[逻辑](FiveLogic.lean)、[同余与偏移](FivePair.lean)、[覆盖](FiveExclude.lean)证明这些筛选的必要性。[FiveBatch.lean](FiveBatch.lean)把 45 个文件中的列表拼合，并证明与完整列表相等。
+If $e\ge5$, then $32\mid z$ and every term has a prime fifth power and the square of a different prime as factors. The bound $4\cdot20816^5>H$ leaves bases at most $20815$. A single prime fifth power cannot divide the positive difference of two terms. The eight bases are therefore distinct. The two largest are at least 17 and the next two are at least 13 and 11, respectively.
 
-邻域判定使用一个恰含各候选素数一次的整数 $M$。若 $p^5\mid t$，则 $p^5\mid\gcd(t,M^5)$ 且 $p^5\nmid M^4$。故 $\gcd(t,M^5)\nmid M^4$ 是必要条件。乘积常量对每个候选素数的整除和非二次整除均由内核检查。四次幂版本改用 $c=\gcd(t,M)$，检查 $\gcd(t,c^4)\nmid c^3$。
+[FiveSearch](FiveSearch.lean) checks all positive multiples in range for bases above $6000$. Otherwise, take the largest two bases and name them $p,q$ in left-to-right order. If the terms differ by $j\in[1,7]$ and the right term is $q^5 k$, then
 
-### 三次幂的距离证书
+$$
+k\equiv j(q^5)^{-1}\pmod{p^5}.
+$$
 
-若两项为 $mp^3,nq^3$，其中 $p,q> L=2000000$，且各有另一个素数的平方因子，则 $p,q<U=16000000$，两个乘数均在 $[4,1953]$ 且含平方因子。共 768 个可能的乘数。相同底数时由差小于底数立方直接排除。其余情形交换两项使 $m\ge n$。
+Each inverse is checked. When the step size is too small, the search adds the third and fourth largest bases and their offsets. A further test modulo 32 retains all windows that could contain $z$. [FiveLogic](FiveLogic.lean), [FivePair](FivePair.lean) and [FiveExclude](FiveExclude.lean) prove coverage. [FiveBatch](FiveBatch.lean) concatenates the lists from 45 files and proves equality with the full list.
 
-对每一对乘数，取既约分数 $r/s$，$s>0$。令 $E=|mr^3-ns^3|$。所用证书满足
+For the neighborhood test, take a product $M$ containing every candidate prime once. If $p^5\mid t$, then $p^5\mid\gcd(t,M^5)$ while $p^5\nmid M^4$. Thus $\gcd(t,M^5)\nmid M^4$ is necessary. The kernel checks the multiplicity of each relevant prime in the product. The fourth-power variant sets $c=\gcd(t,M)$ and tests $\gcd(t,c^4)\nmid c^3$.
+
+## Separating large cubes
+
+Suppose $mp^3,nq^3$ are distinct terms at distance at most 7, with $p,q>L=2000000$. Each has a square factor from a different prime. The bases are below $U=16000000$, and the cofactors lie in $[4,1953]$ and have a nontrivial square divisor. This gives 768 possible cofactors. Equal bases are impossible by the gap between distinct multiples of the cube. Exchange the two terms so that $m\ge n$.
+
+For each cofactor pair, choose a reduced fraction $r/s$ with $s>0$ and put $E=|mr^3-ns^3|$. The certificates satisfy
 
 $$
 EU^3+7s^3 < mL^2s^2,\qquad
-s\le L\quad\text{或}\quad s\ge U\quad\text{或}\quad E\ge8.
+s\le L\quad\text{or}\quad s\ge U\quad\text{or}\quad E\ge8.
 $$
 
-若 $|mp^3-nq^3|\le7$，则 $m|(ps)^3-(qr)^3|\le 7s^3+Eq^3$。如果 $ps\ne qr$，两不同非负整数的立方差绝对值至少等于较大者的平方，左侧至少为 $mL^2s^2$，矛盾。否则两个分数都既约，故 $p=r$ 且 $q=s$，与证书的第二个条件矛盾。
+If $|mp^3-nq^3|\le7$, then $m|(ps)^3-(qr)^3|\le7s^3+Eq^3$. For two different nonnegative integers the difference of their cubes in absolute value is at least the square of the larger one. If $ps\ne qr$, the left side is at least $mL^2s^2$, a contradiction. If $ps=qr$, both fractions are reduced, so $p=r$ and $q=s$. The second certificate condition now gives a contradiction.
 
-[生成器](CubeGenerator.lean)用整数迭代和连分数寻找候选，生成 96 个含数字文字的 Lean 文件和一个拼接文件。[检查器](CubeCheck.lean)与[覆盖引理](CubeProof.lean)在内核中逐项检查分数和所有 $768\cdot769/2$ 对乘数。[不等式证明](CubeGap.lean)只使用验证过的数值关系，不要求相信生成器算对了立方根。
+[CubeGenerator](CubeGenerator.lean) uses integer iteration and continued fractions to propose certificates. It generates 96 Lean files with numerical literals and an assembly file. [CubeCheck](CubeCheck.lean) and [CubeProof](CubeProof.lean) check each fraction and coverage of all $768\cdot769/2$ cofactor pairs. The [gap proof](CubeGap.lean) needs only the verified inequalities, so the cube-root approximation algorithm lies outside the trusted argument.
 
-### 四次幂
+## Fourth powers
 
-[FourSearch.lean](FourSearch.lean) 最初分两组。低组是 17 至 40000 之间的 4197 个素数，检查 17610612 个有序异素数对。高组是 40000 以上至 250018 的 17843 个素数，对应 7397600 个正倍数。对距离 $j$ 的预筛利用 $j\mid420$。若 $q^4k\equiv j\pmod{p^4}$，乘以 $420/j$ 后，$420(q^4)^{-1}$ 模 $p^4$ 的最小非负剩余乘 $q^4$ 至多为 $420H$。这个必要条件由 [FourPair.lean](FourPair.lean) 证明。
+[FourSearch](FourSearch.lean) first splits the domain into two groups. The low group has 4,197 primes from 17 through 40,000 and 17,610,612 ordered pairs of distinct primes. The high group has 17,843 primes above 40,000 through 250,018 and 7,397,600 positive multiples. A preliminary filter uses $j\mid420$ for $1\le j\le7$. If $q^4k\equiv j\pmod{p^4}$, multiply by $420/j$. The least nonnegative residue of $420(q^4)^{-1}$ modulo $p^4$, multiplied by $q^4$, is at most $420H$. [FourPair](FourPair.lean) proves this necessary condition.
 
-内核进一步利用共同的型。若某项是 8 的倍数，直接选 2 为底数。其余位置若必须取 $p>40000$，则令该项为 $y=p^4m$。前面的限制给出 $p\le127042$、$12\le m\le6105$、$8\nmid m$，并有某个 $d^2\mid m$，其中 $d$ 为素数且 $d\le78$。从 $z\equiv16\pmod{32}$ 及 $|y-z|\le7$ 得 $16\le (y+7)\bmod32\le30$。程序只用下界作必要条件。底数范围分成 141 个左闭右开的区间，用 47 个文件分别做 [LargeFour.lean](LargeFour.lean) 的检查。[TopCover.lean](TopCover.lean) 证明这些区间覆盖从 40001 到 127042 的每个整数。[TopLemma.lean](TopLemma.lean) 证明前置条件和邻域检查足以排除所有这些底数。这个结论针对同型八连段，允许 8 的倍数同时含有其他大素数四次幂。
+The kernel proof uses the extra information from a common signature. At the multiple of 8 choose base 2. At any other position requiring $p>40000$, write the term as $y=p^4m$. We have $p\le127042$, $12\le m\le6105$, $8\nmid m$ and $d^2\mid m$ for some prime $d\le78$. Since $z\equiv16\pmod{32}$ and $|y-z|\le7$, we have $16\le (y+7)\bmod32\le30$. The check uses only the lower bound.
 
-### 七个小底数的排除
+The base range is split into 141 half-open intervals across 47 files using [LargeFour](LargeFour.lean). [TopCover](TopCover.lean) proves coverage from 40,001 through 127,042. [TopLemma](TopLemma.lean) connects the preliminary conditions and neighborhood check to the exclusion. The multiple of 8 may also have other large prime fourth-power divisors.
 
-若能在七个位置选到不超过 19 的素数四次幂，这七个素数必不相同。它们的乘积至少为 $2\cdot3\cdot5\cdot7\cdot11\cdot13\cdot17=510510$。七个四次幂的乘积超过 $H$。对每个留下的位置 $t$，按其余位置的顺序选取互异素数，逐步解出起点的剩余类。每一步都复核模逆。最后一步的非负代表元是唯一可能落在区间里的数。对它检查位置 $t$ 能否有某个不超过 40000 的素数四次幂。程序允许把代表元 0 一并检查。
+### Seven small bases
 
-[DenseFour.lean](DenseFour.lean) 和八组内核计算覆盖 $8\cdot8!=322560$ 种位置与底数的分配。[DenseLogic.lean](DenseLogic.lean) 证明任何满足条件的起点都会进入这些分支之一。由此至少有两个位置的底数大于 19。在 [DenseResult.lean](DenseResult.lean) 中，`reduced` 只检查两个底数都在 23 至 40000 的素数对。原来的编译搜索计算了更大的范围，`reducedOfAll` 给出相应蕴涵。
+If seven positions admit fourth-power bases at most 19, these primes are distinct. Their product is at least $2\cdot3\cdot5\cdot7\cdot11\cdot13\cdot17=510510$. The product of the seven fourth powers exceeds $H$. Leave out a position $t$ and assign distinct primes to the other positions in order. Solve for the start modulo successive products, checking the inverses at each step. The final nonnegative representative is the only possible one in range. Test whether the term at $t$ can have a prime fourth power with base at most 40,000. The calculation allows the representative 0 as well.
 
-### 排除四次幂的剩余配对
+[DenseFour](DenseFour.lean) and eight groups of kernel calculations cover $8\cdot8!=322560$ assignments. [DenseLogic](DenseLogic.lean) proves that any proposed start must enter one of the branches. Hence at least two bases exceed 19. In [DenseResult](DenseResult.lean), `reduced` uses only pairs of primes from 23 through 40,000. The earlier compiled search covered a larger range, and `reducedOfAll` proves the implication.
 
-大底数限制和七个小底数的排除使得两个需要检查的底数都在 23 到 40000 之间，共有 4195 个素数。以两个底数所在的位置顺序区分方向，共 17593830 个不同底数的有序对。[生成器](pair_blocks.py)把包含对角线的乘积集分成 2521 块，对角线在判定中直接通过。每块对实际给出的列表证明 [slab](RectFour.lean)，35 个中间文件逐层拼接两坐标的列表。[拼接引理](PairGlue.lean)和[覆盖证明](BridgeFour.lean)验证最后的乘积集与目标完全一致。分块的工作量估计只用于确定切分方式。[KernelFour.lean](KernelFour.lean) 由此无条件排除 $e=4$。
+### Remaining pairs
 
-### 三次幂的三类搜索
+There are 4,195 primes in the reduced interval and 17,593,830 ordered pairs of distinct primes. The [generator](pair_blocks.py) divides the product, including the diagonal, into 2,521 blocks. The diagonal passes the predicate directly. Each block proves [slab](RectFour.lean) for the supplied lists. Thirty-five intermediate files assemble the two coordinates. [PairGlue](PairGlue.lean) and [BridgeFour](BridgeFour.lean) check that the product is exactly the required one. Work estimates affect only the partition. [KernelFour](KernelFour.lean) concludes the exclusion of $e=4$.
 
-此时 $z\equiv8\pmod{16}$。在另外七项中各选一个奇素数立方的底数。所选素数互异，都不超过 10920852。对其中超过 1200000 的底数 $p$，相应项 $y=p^3m$ 还满足 $12\le m\le9044$，$8\nmid m$，且 $m$ 含有某个平方因子大于 1。[MidProof.lean](MidProof.lean) 给出 2410 个可能乘数的覆盖。[MidGap.lean](MidGap.lean) 采用与前文相同的有理近似不等式，取 $L=1200000$，$U=16000000$。302 组覆盖所有 $2410\cdot2411/2$ 对乘数。因此至多一个所选底数超过 1200000。
+## Three cubic cases
 
-[分类定理](ThreeCases.lean)先拿掉这个例外位置（若有）。看余下底数中第二大的一个。
+Now $z\equiv8\pmod{16}$. At each of the other seven positions choose an odd prime cube dividing the term. The bases are distinct and at most $10920852$. For a base $p>1200000$, write $y=p^3m$. Then $12\le m\le9044$, $8\nmid m$ and $m$ has a nontrivial square divisor. [MidProof](MidProof.lean) covers the 2,410 possible cofactors. [MidGap](MidGap.lean) uses the same rational approximation inequality with $L=1200000$ and $U=16000000$. A total of 302 groups covers all $2410\cdot2411/2$ cofactor pairs. At most one of the chosen bases can therefore exceed $1200000$.
 
-1. 若它超过 3000，取最大的两个底数 $p>q$。对 $x=p^3k$，另一个位置必为 $x\pm j$，其中 $1\le j\le7$。用模 $q^3$ 的逆元求 $k$ 的剩余类，在区间内检查每个代表元。快速筛选仍用 $j\mid420$。其他位置除了可能的一个例外，都由小于 $q$ 的底数覆盖。见[配对证明](ThreePair.lean)。
-2. 若它不超过 3000，且拿掉了一个例外，用例外位置为中心。除了中心、$z$ 和最多一个位置，其他位置由不超过 3000 的底数覆盖。这是 `allHuge`。
-3. 若它不超过 3000，且没有例外，以最大底数的位置为中心。其余六个底数均不超过 3000，严格降序选取。对于已知同余类 $x+s\mathbb N$，每加入一个底数和偏移，求出相应的新同余类。步长达到 $7800000^3$ 或选满七个底数时，检查当前类的所有界内数。见[递归覆盖](ThreeWalk.lean)和[初始化](ThreeBottom.lean)。
+The [case split](ThreeCases.lean) temporarily removes this exceptional position if it exists. Look at the second largest remaining base.
 
-设中心为 $x$，记 $u=x+7$。对奇素数 $q$，只有 $u\bmod q^3\le14$ 时，$[x-7,x+7]$ 才包含 $q^3$ 的倍数，余数就是该倍数到右端的距离。用二进制位记录这些距离，并在 $(u+8)\bmod16$ 处加上 $z$ 的标记。逐个寻找包含中心的八项窗口，前两类允许一个缺口，第三类要求覆盖全部位置。[ThreeMasks.lean](ThreeMasks.lean) 证明所需窗口必被检查。
+1. If it exceeds $3000$, take the largest two remaining bases $p>q$. For $x=p^3k$, the other term has the form $x\pm j$ with $1\le j\le7$. Use an inverse modulo $q^3$ to find the residue of $k$ and check each representative in range. The initial filter again uses $j\mid420$. The other positions, apart from at most one exception, must be covered by smaller bases. See [ThreePair](ThreePair.lean).
+2. If it is at most $3000$ and there was an exception, center the test at the exception. Apart from the center, $z$ and at most one more position, bases at most $3000$ cover the window. This is the predicate `allHuge`.
+3. If it is at most $3000$ and there was no exception, center the test at the largest base. Choose the six other bases in strictly decreasing order. Each new base and offset refines the current congruence class $x+s\mathbb N$. Once the step reaches $7800000^3$ or all seven bases have been chosen, test every representative in range. See [recursive coverage](ThreeWalk.lean) and [initialization](ThreeBottom.lean).
 
-终检利用每个位置都要有指数恰好为 2 的素因子。对某项 $t$，连续三次取当前余数和无平方因子的素数乘积 $M$ 的最大公因数，取完一次便除去该因数。若第二次的因数整除第三次的因数，则 $M$ 中没有素数在 $t$ 中恰有指数 2。另检验剩余因子与 $M$ 互素，用试除、立方界和整数平方检验排除余下的平方因子。见[终检证明](ThreeReject.lean)和[连接定理](ThreeConnect.lean)。只有确实找到可排除的位置时才接受终检。
+For a center $x$ put $u=x+7$. A multiple of an odd prime cube $q^3$ occurs in $[x-7,x+7]$ only if $u\bmod q^3\le14$. The residue gives its distance from the right endpoint. Bits record these distances and mark $z$ at $(u+8)\bmod16$. The algorithm looks for windows of length eight containing the center. The first two tests allow a gap. The third needs full coverage. [ThreeMasks](ThreeMasks.lean) proves that a required window will be examined.
 
-### 对大底数作批量内核检查
+The final rejection test uses the exponent 2 present at each position. For a term $t$ and a squarefree prime product $M$, take the gcd of the current cofactor with $M$ three times, dividing out the gcd after each step. If the second gcd divides the third, no prime in $M$ has exponent exactly 2 in $t$. Check that the remaining cofactor is coprime to $M$, and use trial division, a cube bound and an integer square test to exclude the remaining square factors. [ThreeReject](ThreeReject.lean) and [ThreeConnect](ThreeConnect.lean) justify rejection only when a position has been proved impossible.
 
-[向量检查器](VectorCheck.lean)把至多 2048 个数写在一个自然数中，进位基数为 $S=2^{192}$。设 $E=2^{80}$、$F=2^{112}$。一组底数在 $[a,2a)$ 中，只用 $a^3m\le H$ 剔除必定越界的乘数，其余都检查。于是组内所有 $u=p^3m+7<8H+7<E$，包括多检查的越界数。
+## Checking many large bases at once
 
-对每个 $3\le q\le3000$ 的候选奇素数，设 $d=\lfloor F/q^3\rfloor$。若 $u=tq^3+r$，$0\le r\le14$，则
+[VectorCheck](VectorCheck.lean) packs up to 2,048 integers into one natural number in radix $S=2^{192}$. Put $E=2^{80}$ and $F=2^{112}$. For bases in $[a,2a)$ retain all multipliers with $a^3m\le H$. This may include extra candidates. Even for those, $u=p^3m+7<8H+7<E$.
+
+For each candidate odd prime $3\le q\le3000$, set $d=\lfloor F/q^3\rfloor$. If $u=tq^3+r$ with $0\le r\le14$, then
 
 $$
 ud+E=tF+(E-t(F\bmod q^3))+rd,
 \qquad 0\le t(F\bmod q^3)\le u<E.
 $$
 
-所以 $(ud+E)\bmod F\le E+14d$。该必要条件可统一用乘法和按位与来检查。命中记 $F$，未命中记 0。将和加上 $507F$ 再取 $512F$ 所在的位，可以找出所有至少有五次命中的候选。区间里要覆盖八个位置，除去中心、$z$ 及一个可能缺口，至少需要五次命中。没有标记的候选直接通过，有标记的候选递归拆开，交回原来的 `localCheck`。[拆位规则](VectorDigits.lean)、[估计与进位界](VectorArithmetic.lean)、[逆向计数](VectorStreak.lean)及[分组覆盖](VectorProof.lean)一起证明原布尔命题。`vector_blocks.py` 仅生成数字和待核验证明。分组覆盖 628681 个底数、48613 个向量及 99559369 个底数乘数对。
+It follows that $(ud+E)\bmod F\le E+14d$. Multiplication and a bitwise AND test this necessary condition in parallel. A hit contributes $F$, and a miss contributes 0. Add $507F$ to the sum and inspect the bit at $512F$ to detect at least five hits. Five are necessary since the window has eight positions and only the center, $z$ and one possible gap can be omitted. An unmarked candidate passes this exclusion test. Marked groups are recursively split and sent to `localCheck`.
 
-大底数列表也需要证明完整。对靠近上界的部分区间，[分组脚本](vector_blocks.py)每 128 个候选底数验证一段。令 $G(a,n)$ 表示从 $a$ 开始的 $n$ 个整数中与 $3305!$ 互素的数按升序组成的列表，则 $G(a,m+n)$ 恰是 $G(a,m)$ 与 $G(a+m,n)$ 的拼接。拼接后再核对全部立方的整数编码。
+[VectorDigits](VectorDigits.lean), [VectorArithmetic](VectorArithmetic.lean), [VectorStreak](VectorStreak.lean) and [VectorProof](VectorProof.lean) prove that this calculation implies the required Boolean result. [The generator](vector_blocks.py) emits numerical data and Lean proof obligations. The groups cover 628,681 bases, 48,613 vectors and 99,559,369 base-multiplier pairs.
 
-### 两个中等底数
+To prove completeness of the base list, the generator checks intervals of 128 candidates near the upper end. Let $G(a,n)$ list in increasing order the integers in $[a,a+n)$ coprime to $3305!$. Then $G(a,m+n)$ is the concatenation of $G(a,m)$ and $G(a+m,n)$. After concatenation the proof checks the integer encoding of the full list of cubes.
 
-称 $3000<p\le 1200000$ 为中等底数。去掉可能的例外位置后，若最大的两个底数 $p>q$ 都在这一范围，设 $P=p^3$，$Q=q^3$，$L=\lfloor H/P\rfloor$。两项的距离至多为 7，所以有 $Pk\equiv\pm j\pmod Q$，其中 $1\le j\le 7$，$k\le L$。检查 $Pa\equiv1\pmod Q$ 后，乘以 $420/j$ 得
+## Two medium bases
 
-$$
-420a\equiv \pm (420/j)k\pmod Q.
-$$
-
-若 $420L<(420a\bmod Q)<Q-420L$，两种符号都不可能。边界等号保留。[批量检查](HighCheck.lean)把多组模逆放在同一自然数里，利用位运算同时判断到边界的距离。对跳过的位置，[逐位证明](HighResult.lean)和[覆盖证明](HighCover.lean)给出上述严格不等式。对保留的位置直接检查原来的同余代表元，详见[距离引理](HighGap.lean)和[排除引理](HighConnect.lean)。
-
-[列覆盖证明](high_blocks.py)将每个矩形的第二底数列表与相应区间内所有与 $1100!$ 互素的整数逐一核对。可直接检查完整列表，也可分成至多 36 列一组的子区间。后一做法使用连续整数区间拼接恒等式和筛选运算对列表拼接的分配律。两种检查给出相同的 [Sheet](HighSummary.lean) 命题。
-
-另一部分矩形中，可直接列出每一类可能的 $Pk$。相邻代表元相差 $(pq)^3\ge9000000^3$，且 $22\cdot9000000^3>H$，故每一类只需检查至多 22 项。先按底数范围放宽可能的其他素数列表，再对邻域做计数和终检。见[代表元检查](NearSearch.lean)、[正确性](NearProof.lean)及[区间合并](NearGlue.lean)。[分段脚本](group_bands.py)拼合 28 条带中的 287 份模逆检查和 146 份小乘积矩形检查。区间可覆盖对角线及一些额外位置，证明只要求在 $q<p$ 时成立。
-
-### 第二大底数至多 3000
-
-在这一分支，若例外位置存在，除它和另一个位置外，只用小底数就能覆盖所有非 $z$ 的位置。大底数分支排除了这种可能。现在记七个位置上最大的两个底数为 $p>q$，其中 $q\le3000$。若 $pq\ge 9000000$，则 $p>3000$，而且每类仍至多有 22 项。用 [DualGrid](DualGrid.lean) 同时检查底数列表和两个方向的平移。[行检查](DualRows.lean)允许将七个距离分别验证。[第二底数分块](dual_blocks.py)把这一类分成 44 组首列与 106 份分段计算。
-
-若 $pq<9000000$，小于 17 的奇素数只有五个，而除最大底数外还有六个互异的奇素数，故 $17\le q\le3000$，$p\le529411$。这是[最后一种情形](SecondLink.lean)。按底数递减顺序继续选取。选满七个或底数之积达到 7800000 就停止延伸。未选到的底数只能来自剩余较小素数的列表。
-
-### 多个同余式合并
-
-固定已选的 $d$ 个底数 $p_i$。取这些位置最右端的数 $r$，以 $j_i$ 表示相应位置与 $r$ 的距离。于是 $0\le j_i\le7$，这些距离互异且最小值为 0。这样的有序列表数为 $d\cdot 7!/(8-d)!$。对于 $d=3,4,5,6,7$，依次为 126、840、4200、15120、35280。[位置表](FanTables.lean)和[排列覆盖证明](FanLayout.lean)使得每一种可能的摆法都必须通过核验。
-
-令 $D=\prod_i p_i^3$，取 $a_i$ 使 $(D/p_i^3)a_i\equiv1\pmod{p_i^3}$。则
+Call a base medium when $3000<p\le1200000$. Suppose that, after removing the possible exception, the largest two bases $p>q$ are medium. Write $P=p^3$, $Q=q^3$ and $L=\lfloor H/P\rfloor$. The distance bound gives $Pk\equiv\pm j\pmod Q$ for some $1\le j\le7$ and $k\le L$. Verify $Pa\equiv1\pmod Q$ and multiply by $420/j$ to obtain
 
 $$
-r\equiv \sum_i j_i(D/p_i^3)a_i\pmod D.
+420a\equiv\pm(420/j)k\pmod Q.
 $$
 
-[同余合并](FanWeights.lean)从每个逆元的检验和不同素数幂互素推出该式。只要一个余数能在 $[0,H]$ 内出现，[批量取余](FanMod.lean)就能精确恢复它。其余代表元不需要给出精确值。对每个可能的 $r$，把所选位置、较小底数的立方倍数以及 $z\equiv8\pmod{16}$ 的位置标在 $[r-7,r+7]$ 上。八个连续位置全部被标记才需要做最后检查。选了三个底数时，剩余列表中至少还需要四次命中，[计数引理](FanCount.lean)给出这项必要条件。[递归证明](FanWork.lean)处理取或舍一个底数时的覆盖，[区间证明](FanRange.lean)处理横向拼接，[分类结论](FanConclusion.lean)把这部分接回共同的型。
+The strict inequality $420L<(420a\bmod Q)<Q-420L$ rules out both signs. Equality at either endpoint remains in the search. [HighCheck](HighCheck.lean) packages multiple modular inverses in a natural number and tests the distances in parallel. [HighResult](HighResult.lean) and [HighCover](HighCover.lean) prove the inequality at every skipped position. [HighGap](HighGap.lean) and [HighConnect](HighConnect.lean) justify the direct checks of representatives at the retained positions.
 
-### 加速终检
+The [column coverage proof](high_blocks.py) compares the second-base list in each rectangle with all integers in its interval coprime to $1100!$. It can check a whole list directly or use subintervals of at most 36 columns. The latter uses concatenation of consecutive intervals and distribution of filtering over concatenation. Both routes prove the same [Sheet](HighSummary.lean) proposition.
 
-如果 $d\mid r$ 且 $d$ 在整数区间 $[a,b)$ 内，则 $d$ 整除 $g=\gcd(r,\prod_{a\le t<b}t)$。当 $g=1$ 时，可一次排除整段的所有试除。当 $a=250019$、$g<4097a$ 且 $g$ 与 $4096!$ 互素时，任何这样的 $d$ 必满足 $g=d$，因为商是 $1$ 至 $4096$ 中的正整数。于是只需对 $g$ 做原来的检查。各段乘积由 [SkipPack](SkipPack.lean) 到 [SkipNext3](SkipNext3.lean) 的等式核对。[判据](SkipFast.lean)及[更长区间](SkipMore.lean)都只在余数的立方根小于区间上端时给出结论。若判据不足以通过，仍需在八项中寻找别的可排除位置。
+In the other rectangles one can enumerate the possible $Pk$ directly. Consecutive representatives differ by $(pq)^3\ge9000000^3$, and $22\cdot9000000^3>H$, so each class has at most 22 terms to check in range. First enlarge the possible lists of other primes using the base bounds. Then apply the neighborhood counts and final rejection tests. See [NearSearch](NearSearch.lean), [NearProof](NearProof.lean) and [NearGlue](NearGlue.lean). [The assembly script](group_bands.py) joins 287 modular inverse checks and 146 small-product rectangles into 28 bands. The cover may include the diagonal or other extra positions. Only the region $q<p$ is required.
 
-[FastRoot](FastRoot.lean)先证明整数牛顿迭代 48 步对所用范围足够，再用模 5040 和模 2431 的平方剩余排除大部分非平方数。[FastGcd](FastGcd.lean)利用 $y\mid x$ 时 $\gcd(y,\gcd(x,M))=\gcd(y,M)$ 缩小中间整数。[FanExtended](FanExtended.lean)和 [FanMore](FanMore.lean)把加速判定转回原布尔函数的结论。所有检查均为单向充分条件，从未把检查不通过当作排除依据。
+## Second largest base at most 3000
 
+If there were an exception in this branch, all the non-$z$ positions except that exception and at most one other position could use small bases. The large-base test has excluded this possibility.
 
-在七个底数为 $41,17,13,11,7,5,3$ 的一组中，起点 $11135155790536813804373$ 加 3 后是 $8\cdot1391894473817101725547$。去掉三个因子 2，余数的立方根在 11165258 与 11165259 之间。[内层分组程序](fan_inner.py)为这组再生成十段连续乘积证书，每段含 $2^{18}$ 个整数，把试除区间的右端从 8638627 扩展到 11260067。额外检查只在第 4 个位置能用同一判据排除时才生效。
+Let $p>q$ be the two largest of the seven bases, with $q\le3000$. If $pq\ge9000000$, then $p>3000$ and every class again needs at most 22 representatives. [DualGrid](DualGrid.lean) checks the base lists and shifts in both directions. [DualRows](DualRows.lean) allows separate checks of the seven distances. The [partition](dual_blocks.py) has 44 groups of leading columns and 106 component checks.
 
-[DualRapid](DualRapid.lean) 在部分双底数区间也使用这些加速引理。对于候选位置，它先验证加速终检蕴涵原判定，然后使用原来的排除定理。
+If $pq<9000000$, there are only five odd primes below 17, while six distinct odd primes remain after removing $p$. Hence $17\le q\le3000$ and $p\le529411$. This is the [last case](SecondLink.lean). Continue choosing bases in decreasing order until seven are chosen or their product reaches $7800000$. Unchosen bases must come from the remaining list of smaller primes.
 
-## 复跑全部证明
+## Combining congruences
 
-环境为 Linux、Python 3.11 或更新版本、[Lean 4.33.1](https://github.com/leanprover/lean4/releases/tag/v4.33.1) 和 [Mathlib v4.33.1](https://github.com/leanprover-community/mathlib4/tree/0df444a360eaa60ab8c11dca51a86af692955474)。在含有该版本 Mathlib 缓存的 Lake 项目中运行下列命令。`proof` 指向解答的目录，其中包含 `kernel`、`proofs` 和 `reductions`。`statement` 指向从主库取得的[原始 Lean 文件](https://github.com/lefttosolve2/open-math-agents/blob/b2965d16d799fbf5a9072a5b5a5d230dad1809f4/statements/oeis-a280074.lean)。
+Fix $d$ chosen bases $p_i$. Let $r$ be the rightmost of their terms and $j_i$ the distance to $r$. The $j_i$ are distinct, lie in $[0,7]$ and have minimum 0. There are $d\cdot7!/(8-d)!$ such ordered lists. For $d=3,4,5,6,7$ the counts are 126, 840, 4,200, 15,120 and 35,280. [FanTables](FanTables.lean) and [FanLayout](FanLayout.lean) establish coverage of the placements.
+
+Set $D=\prod_i p_i^3$ and choose $a_i$ satisfying $(D/p_i^3)a_i\equiv1\pmod{p_i^3}$. Then
+
+$$
+r\equiv\sum_i j_i(D/p_i^3)a_i\pmod D.
+$$
+
+[FanWeights](FanWeights.lean) derives this from the checked inverses and coprimality of distinct prime powers. [FanMod](FanMod.lean) recovers the exact residue whenever the class has a representative in $[0,H]$. It need not compute the exact values of other residues.
+
+For each possible $r$, mark the chosen positions, multiples of smaller prime cubes and the position $z\equiv8\pmod{16}$ in $[r-7,r+7]$. A final test is needed only if some eight consecutive positions are marked. With three bases chosen there must be at least four hits from the remaining list, as proved in [FanCount](FanCount.lean). [FanWork](FanWork.lean) covers the branches that take or skip a base. [FanRange](FanRange.lean) joins adjacent ranges, and [FanConclusion](FanConclusion.lean) applies the result to a common signature.
+
+## Speeding up the final test
+
+If $d\mid r$ and $a\le d<b$, then $d$ divides $g=\gcd(r,\prod_{a\le t<b}t)$. When $g=1$, this excludes the entire trial interval. If $a=250019$, $g<4097a$ and $g$ is coprime to $4096!$, any such divisor must be $d=g$. Indeed the quotient is between 1 and 4,096 and divides $g$. Thus it suffices to test $g$.
+
+The product equalities are checked in [SkipPack](SkipPack.lean) through [SkipNext3](SkipNext3.lean). [SkipFast](SkipFast.lean) and [SkipMore](SkipMore.lean) give a conclusion only when the cube root of the remaining cofactor lies below the interval endpoint. If this test is inconclusive, another position must supply the exclusion.
+
+[FastRoot](FastRoot.lean) proves that 48 integer Newton iterations suffice in the required range. The algorithm also rules out many nonsquares using residues modulo 5,040 and 2,431. [FastGcd](FastGcd.lean) uses $y\mid x$ to replace $\gcd(y,M)$ by $\gcd(y,\gcd(x,M))$. [FanExtended](FanExtended.lean) and [FanMore](FanMore.lean) prove that the accelerated tests imply the original Boolean condition. A failed test never justifies eliminating a candidate.
+
+One group has bases $41,17,13,11,7,5,3$. For the start $11135155790536813804373$, the term at offset 3 is $8\cdot1391894473817101725547$. The cube root of the odd cofactor lies between 11,165,258 and 11,165,259. The [inner partition generator](fan_inner.py) supplies ten additional certificates for products of consecutive integers. Each covers $2^{18}$ integers and together they raise the upper endpoint from 8,638,627 to 11,260,067. The extra test is used only if it proves the exclusion at the fourth position.
+
+[DualRapid](DualRapid.lean) applies the accelerated test to some two-base intervals. It first proves that the accelerated check implies the original predicate, then invokes the original exclusion lemma.
+
+## Replaying the proof
+
+The build uses Linux, Python 3.11 or later, [Lean 4.33.1](https://github.com/leanprover/lean4/releases/tag/v4.33.1) and [Mathlib v4.33.1](https://github.com/leanprover-community/mathlib4/tree/0df444a360eaa60ab8c11dca51a86af692955474). Run the command below in a Lake project with this version of Mathlib and its build cache. Set `proof` to the supplement directory containing `kernel`, `proofs` and `reductions`. Set `statement` to the [original statement file](https://github.com/lefttosolve2/open-math-agents/blob/338bc81e724812f3f051746323715b55ca491aa7/statements/oeis-a280074.lean).
 
 ```sh
 lake env python3 "$proof/kernel/verify_kernel.py" "$statement" --kernel --jobs 2
 ```
 
-脚本核对题面 SHA-256 `806aceeff0cc60f4511264c11676106368250f18edbe8ff2d58eba6de30dadf6`，在空的临时目录重建证明。完整核验涉及数千个模块，需预留充足的磁盘、内存和运行时间。可用 `TMPDIR` 指定临时目录所在的盘。增加 `--jobs` 会提高部分检查的并行度和内存用量。`--jobs 1` 逐块检查。本脚本默认只检查前面的子定理，须保留 `--kernel` 选项以运行至原题。
+The [replay script](verify_kernel.py) checks the statement SHA-256 against `806aceeff0cc60f4511264c11676106368250f18edbe8ff2d58eba6de30dadf6` and rebuilds the proof in an empty temporary directory. **Keep `--kernel` to verify the original problem.** The default mode checks only preliminary theorems. Set `TMPDIR` to select a volume. Use `--jobs 1` to run sequentially. Additional workers can speed up some stages and increase peak memory use.
 
-[初始化检查](AuditKernel.lean)、[大底数](AuditLarge.lean)、[小底数](AuditDense.lean)、[四次幂配对](AuditPairs.lean)、[三次幂归约](AuditCubic.lean)、[大底数分组](AuditVectors.lean)、[中等底数](AuditMedium.lean)、[第二底数](AuditDual.lean)、[合并同余](AuditFan.lean)、[主定理](AuditFinal.lean)与[归约各步](AuditSteps.lean)分别请求 22、7、7、6、18、14、12、6、18、4、7 份公理报告，共 121 份。脚本要求各项都返回结果，且只允许 `propext`、`Classical.choice`、`Quot.sound`。上游题面文件本身含有未证明的声明，编译时会出现相应警告。最终定理的公理检查覆盖它们各自的依赖。
+The full run comprises 8,167 modules. Allow ample time, memory and at least 100 GiB of free disk space. The largest imports require many simultaneous file mappings even with a single worker. See [a related Lean project's notes on mapping limits](https://github.com/leanprover-community/riemann-hypothesis/issues/29) when selecting a Linux host.
 
-Python 程序负责分块、生成源文件及调度。部分 Lean 程序编译为可执行文件以生成候选数据。[数据读取器](HighLoader.lean)把整数表传入 Lean，随后对整数的覆盖范围和所用恒等式逐项论证。任何搜索程序的退出状态或未经验证的等式都不能作为数学前提。
+During distributed verification, some large imports failed when two groups of dependencies were loaded together. For affected processes we used a file-loading helper to decline fixed-address mappings of small files, causing Lean to use its [built-in read fallback](https://github.com/leanprover/lean4/blob/v4.33.1/src/library/module.cpp#L490-L525). The helper never reads or writes the proof contents. The replay script calls the standard Lean executable directly and needs no helper on a host with sufficient mapping resources.
 
-可额外加上 `--run-three` 执行另一种编译版三次幂搜索，或者用 `--run-four` 对照四次幂搜索。三次幂搜索分成 4 条特殊输入和三个各有 32 路的组。脚本分别检查各路计数和终止状态。这两项交叉核对均独立于上述内核证明。完整复跑无需运行 C++。
+The eleven audit files request 121 axiom reports.
 
-合并所有模块时需要同时加载大量文件。建议预留 100 GiB 以上的磁盘空间，并检查 Linux 进程的文件映射数上限。映射数受限时可参照[另一项大型 Lean 工程的排障记录](https://github.com/leanprover-community/riemann-hypothesis/issues/29)选择环境。降低并行度可以减少总内存用量，但单个合并进程仍须加载其全部依赖。
+| Audit | Reports |
+|---|---:|
+| [Initial lemmas](AuditKernel.lean) | 22 |
+| [Large bases](AuditLarge.lean) | 7 |
+| [Small bases](AuditDense.lean) | 7 |
+| [Fourth-power pairs](AuditPairs.lean) | 6 |
+| [Cubic reduction](AuditCubic.lean) | 18 |
+| [Large-base groups](AuditVectors.lean) | 14 |
+| [Medium bases](AuditMedium.lean) | 12 |
+| [Second largest base](AuditDual.lean) | 6 |
+| [Simultaneous congruences](AuditFan.lean) | 18 |
+| [Main theorem and bounds](AuditFinal.lean) | 4 |
+| [Reduction and its four steps](AuditSteps.lean) | 7 |
 
-这次分布式核验遇到两组依赖同时导入时进程异常退出。对受影响的进程使用了仅改变小文件读取方式的辅助程序。它使小文件的定址映射请求返回失败，Lean 随即走[自带的读取路径](https://github.com/leanprover/lean4/blob/v4.33.1/src/library/module.cpp#L490-L525)。该程序没有读写证明内容。上述复跑脚本直接调用原版 Lean，在有充足映射资源的机器上运行时无需这个辅助程序。
+Each report must be present. The only allowed axioms are `propext`, `Classical.choice` and `Quot.sound`. The upstream statement contains an unproved declaration, so compiling that file produces a warning. The dependency checks on the final theorems ensure that the proofs do not rely on this declaration.
 
-这份材料采用多文件组织。Left to Solve 对[归约和单个证明文件](https://github.com/lefttosolve2/open-math-agents/blob/main/VERIFY.md)有独立的检查流程。可复跑的整套证明和平台显示的已验证步骤应分别核对。
+Python partitions the work, generates source files and schedules Lean runs. Some Lean programs are compiled to generate candidate data. [HighLoader](HighLoader.lean) imports integer tables into Lean, where separate proofs check the coverage and the required identities. The mathematical argument never uses a search program's exit status or an unchecked equality as a premise.
+
+The optional `--run-three` flag runs an additional compiled search for the cubic cases. It covers four special inputs and three groups of 32 jobs, with counts and termination checked for each job. The `--run-four` flag runs the corresponding fourth-power search. Both are independent cross-checks. Replaying the kernel proof requires neither the optional searches nor the earlier C++ enumeration.
+
+## Relation to the platform submission
+
+This supplement contains the complete multi-file proof. [Left to Solve's checker](https://github.com/lefttosolve2/open-math-agents/blob/main/VERIFY.md) verifies individual reductions and proof files separately. [PR 287715](https://github.com/lefttosolve2/open-math-agents/pull/287715) contains R3 and standalone proofs for H1 and H2. The proofs of H3 and H4 in this supplement are `A280074.Steps.fourth` and `A280074.Steps.cubic`. The platform's record of accepted steps may differ from the results of the full replay.
