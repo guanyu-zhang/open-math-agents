@@ -8,39 +8,43 @@ The Lean statement is due to Sudharsan Rajendiran. The proof and exposition were
 
 Write $\tau(d)$ for the number of positive divisors of $d$, and set $D(k)=\sum_{d\mid k}\tau(d)$. The prime signature $s(k)$ is the multiset of positive exponents in the prime factorization of $k$. The multiset keeps repetitions and forgets which primes occur.
 
-For a positive length $r$, consider the least starting points
+For a positive integer $r$, let $S_f(r)$ be the set of all positive integers $k$ such that
 
 $$
-B(r)=\min\{k\ge1:\ D(k+i)=D(k)\ \text{for every }0\le i<r\},
+f(k+i)=f(k)\quad(0\le i\lt r)
 $$
 
+for every integer $i$ in the indicated range. The least starting points for the two functions are
+
 $$
-C(r)=\min\{k\ge1:\ s(k+i)=s(k)\ \text{for every }0\le i<r\}.
+B(r)=\min S_D(r),\quad C(r)=\min S_s(r).
 $$
 
 Jaroslav Krizek's [A280074](https://oeis.org/A280074) lists starts of adjacent pairs with equal $D$ values. Its **comment** asks about the sequence $B$ of least starts and conjectures that it differs from Dean Hickerson's [A034173](https://oeis.org/A034173), the sequence $C$. The formal statement uses `sInf` in the natural numbers for each minimum and asks for a positive length at which the two values differ.
 
-**Theorem.** Let $X=15629706728408103441368$ and $Y=108111092880293127811946663766147737122$. Then
+**Theorem.** Let $X$ be `15629706728408103441368` and $Y$ be `108111092880293127811946663766147737122`. Then
 
 $$
-1\le B(8)\le X<C(8)\le Y .
+1\le B(8)\le X\lt C(8)\le Y.
 $$
 
 This proves the conjecture without computing either minimum exactly. Both sets are nonempty at length eight, as the two witnesses below show. We need no assumption about the existence of runs of other lengths.
 
 ## Two upper bounds
 
-Summing over the exponent of each prime in a divisor gives
+Each prime with exponent $e$ contributes $1+2+\cdots+(e+1)=\binom{e+2}{2}$. Multiplying these contributions gives
 
 $$
-D(k)=\prod_{p^e\parallel k}\left(1+2+\cdots+(e+1)\right)
-=\prod_{e\in s(k)}\binom{e+2}2.
+D(k)=\prod_{e\in s(k)}\binom{e+2}{2}.
 $$
 
 This is the ternary divisor function [A007425](https://oeis.org/A007425). Equal prime signatures imply equal $D$ values. Two different signatures can also give the same value.
 
 $$
-(3,1,1,1)\longmapsto 10\cdot3^3=270,\qquad
+(3,1,1,1)\longmapsto 10\cdot3^3=270,
+$$
+
+$$
 (4,2,1)\longmapsto 15\cdot6\cdot3=270.
 $$
 
@@ -63,11 +67,10 @@ Hence $B(8)\le X$. The fact that the signatures at $X$ are mixed leaves open the
 
 ## The strict lower bound
 
-In any eight consecutive integers exactly one is divisible by 8, and exactly one is congruent to 4 modulo 8. Their signatures contain an exponent $e\ge3$ and an exponent 2, respectively. A common signature must contain both. Thus each term $u$ of such a run satisfies
+In any eight consecutive integers exactly one is divisible by 8, and exactly one is congruent to 4 modulo 8. Their signatures contain an exponent $e\ge3$ and an exponent 2, respectively. A common signature must contain both. Thus every term $u$ satisfies the following condition $P(u)$. There exist distinct primes $p$ and $q$ such that
 
 $$
-P(u)\quad\Longleftrightarrow\quad
-\exists\text{ distinct primes }p,q,\qquad p^3\mid u,\quad q^2\mid u .
+p^3\mid u\quad\text{and}\quad q^2\mid u.
 $$
 
 We can also use the fact that one exponent is **exactly** 2 in each term. Write $z$ for the unique multiple of 8 in the run. The proof splits according to $v_2(z)$.

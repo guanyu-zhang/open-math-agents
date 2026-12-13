@@ -6,10 +6,10 @@ The conjecture in the comments of Jaroslav Krizek's [A280074](https://oeis.org/A
 
 ## What the proof establishes
 
-Put $X=15629706728408103441368$ and $H=X+7$. The signature of a positive integer is the multiset of positive exponents in its prime factorization. Write $B$ for the least positive start of eight consecutive integers with equal values of $D(k)=\sum_{d\mid k}\tau(d)$, and $C$ for the least positive start of eight with equal signatures. These are `leastRunSd 8` and `A034173 8` in Lean.
+Let $X$ be `15629706728408103441368` and $Y$ be `108111092880293127811946663766147737122`. Put $H=X+7$. The signature of a positive integer is the multiset of positive exponents in its prime factorization. Write $B$ for the least positive start of eight consecutive integers with equal values of $D(k)=\sum_{d\mid k}\tau(d)$, and $C$ for the least positive start of eight with equal signatures. These are `leastRunSd 8` and `A034173 8` in Lean.
 
 $$
-1\le B\le X<C\le108111092880293127811946663766147737122.
+1\le B\le X\lt C\le Y.
 $$
 
 The two witnesses ensure that both minima exist at length eight. We do not need the exact minima or the existence of runs of arbitrary length.
@@ -56,8 +56,13 @@ Suppose $mp^3,nq^3$ are distinct terms at distance at most 7, with $p,q>L=200000
 For each cofactor pair, choose a reduced fraction $r/s$ with $s>0$ and put $E=|mr^3-ns^3|$. The certificates satisfy
 
 $$
-EU^3+7s^3 < mL^2s^2,\qquad
-s\le L\quad\text{or}\quad s\ge U\quad\text{or}\quad E\ge8.
+EU^3+7s^3\lt mL^2s^2
+$$
+
+and at least one of the three conditions
+
+$$
+s\le L,\quad s\ge U,\quad E\ge8.
 $$
 
 If $|mp^3-nq^3|\le7$, then $m|(ps)^3-(qr)^3|\le7s^3+Eq^3$. For two different nonnegative integers the difference of their cubes in absolute value is at least the square of the larger one. If $ps\ne qr$, the left side is at least $mL^2s^2$, a contradiction. If $ps=qr$, both fractions are reduced, so $p=r$ and $q=s$. The second certificate condition now gives a contradiction.
@@ -98,13 +103,18 @@ The final rejection test uses the exponent 2 present at each position. For a ter
 
 ## Checking many large bases at once
 
-[VectorCheck](VectorCheck.lean) packs up to 2,048 integers into one natural number in radix $S=2^{192}$. Put $E=2^{80}$ and $F=2^{112}$. For bases in $[a,2a)$ retain all multipliers with $a^3m\le H$. This may include extra candidates. Even for those, $u=p^3m+7<8H+7<E$.
+[VectorCheck](VectorCheck.lean) packs up to 2,048 integers into one natural number in radix $S=2^{192}$. Put $E=2^{80}$ and $F=2^{112}$. For bases in $[a,2a)$ retain all multipliers with $a^3m\le H$. This may include extra candidates. Even for those, $u=p^3m+7\lt 8H+7\lt E$.
 
 For each candidate odd prime $3\le q\le3000$, set $d=\lfloor F/q^3\rfloor$. If $u=tq^3+r$ with $0\le r\le14$, then
 
 $$
 ud+E=tF+(E-t(F\bmod q^3))+rd,
-\qquad 0\le t(F\bmod q^3)\le u<E.
+$$
+
+where
+
+$$
+0\le t(F\bmod q^3)\le u\lt E.
 $$
 
 It follows that $(ud+E)\bmod F\le E+14d$. Multiplication and a bitwise AND test this necessary condition in parallel. A hit contributes $F$, and a miss contributes 0. Add $507F$ to the sum and inspect the bit at $512F$ to detect at least five hits. Five are necessary since the window has eight positions and only the center, $z$ and one possible gap can be omitted. An unmarked candidate passes this exclusion test. Marked groups are recursively split and sent to `localCheck`.
@@ -115,25 +125,25 @@ To prove completeness of the base list, the generator checks intervals of 128 ca
 
 ## Two medium bases
 
-Call a base medium when $3000<p\le1200000$. Suppose that, after removing the possible exception, the largest two bases $p>q$ are medium. Write $P=p^3$, $Q=q^3$ and $L=\lfloor H/P\rfloor$. The distance bound gives $Pk\equiv\pm j\pmod Q$ for some $1\le j\le7$ and $k\le L$. Verify $Pa\equiv1\pmod Q$ and multiply by $420/j$ to obtain
+Call a base medium when $3000\lt p\le1200000$. Suppose that, after removing the possible exception, the largest two bases $p>q$ are medium. Write $P=p^3$, $Q=q^3$ and $L=\lfloor H/P\rfloor$. The distance bound gives $Pk\equiv\pm j\pmod Q$ for some $1\le j\le7$ and $k\le L$. Verify $Pa\equiv1\pmod Q$ and multiply by $420/j$ to obtain
 
 $$
 420a\equiv\pm(420/j)k\pmod Q.
 $$
 
-The strict inequality $420L<(420a\bmod Q)<Q-420L$ rules out both signs. Equality at either endpoint remains in the search. [HighCheck](HighCheck.lean) packages multiple modular inverses in a natural number and tests the distances in parallel. [HighResult](HighResult.lean) and [HighCover](HighCover.lean) prove the inequality at every skipped position. [HighGap](HighGap.lean) and [HighConnect](HighConnect.lean) justify the direct checks of representatives at the retained positions.
+The strict inequality $420L\lt (420a\bmod Q)\lt Q-420L$ rules out both signs. Equality at either endpoint remains in the search. [HighCheck](HighCheck.lean) packages multiple modular inverses in a natural number and tests the distances in parallel. [HighResult](HighResult.lean) and [HighCover](HighCover.lean) prove the inequality at every skipped position. [HighGap](HighGap.lean) and [HighConnect](HighConnect.lean) justify the direct checks of representatives at the retained positions.
 
 The [column coverage proof](high_blocks.py) compares the second-base list in each rectangle with all integers in its interval coprime to $1100!$. It can check a whole list directly or use subintervals of at most 36 columns. The latter uses concatenation of consecutive intervals and distribution of filtering over concatenation. Both routes prove the same [Sheet](HighSummary.lean) proposition.
 
-In the other rectangles one can enumerate the possible $Pk$ directly. Consecutive representatives differ by $(pq)^3\ge9000000^3$, and $22\cdot9000000^3>H$, so each class has at most 22 terms to check in range. First enlarge the possible lists of other primes using the base bounds. Then apply the neighborhood counts and final rejection tests. See [NearSearch](NearSearch.lean), [NearProof](NearProof.lean) and [NearGlue](NearGlue.lean). [The assembly script](group_bands.py) joins 287 modular inverse checks and 146 small-product rectangles into 28 bands. The cover may include the diagonal or other extra positions. Only the region $q<p$ is required.
+In the other rectangles one can enumerate the possible $Pk$ directly. Consecutive representatives differ by $(pq)^3\ge9000000^3$, and $22\cdot9000000^3>H$, so each class has at most 22 terms to check in range. First enlarge the possible lists of other primes using the base bounds. Then apply the neighborhood counts and final rejection tests. See [NearSearch](NearSearch.lean), [NearProof](NearProof.lean) and [NearGlue](NearGlue.lean). [The assembly script](group_bands.py) joins 287 modular inverse checks and 146 small-product rectangles into 28 bands. The cover may include the diagonal or other extra positions. Only the region $q\lt p$ is required.
 
 ## Second largest base at most 3000
 
-If there were an exception in this branch, all the non-$z$ positions except that exception and at most one other position could use small bases. The large-base test has excluded this possibility.
+If there were an exception in this branch, small bases would cover every position except $z$, the exceptional position and at most one more. The large-base test has excluded this possibility.
 
 Let $p>q$ be the two largest of the seven bases, with $q\le3000$. If $pq\ge9000000$, then $p>3000$ and every class again needs at most 22 representatives. [DualGrid](DualGrid.lean) checks the base lists and shifts in both directions. [DualRows](DualRows.lean) allows separate checks of the seven distances. The [partition](dual_blocks.py) has 44 groups of leading columns and 106 component checks.
 
-If $pq<9000000$, there are only five odd primes below 17, while six distinct odd primes remain after removing $p$. Hence $17\le q\le3000$ and $p\le529411$. This is the [last case](SecondLink.lean). Continue choosing bases in decreasing order until seven are chosen or their product reaches $7800000$. Unchosen bases must come from the remaining list of smaller primes.
+If $pq\lt 9000000$, there are only five odd primes below 17, while six distinct odd primes remain after removing $p$. Hence $17\le q\le3000$ and $p\le529411$. This is the [last case](SecondLink.lean). Continue choosing bases in decreasing order until seven are chosen or their product reaches $7800000$. Unchosen bases must come from the remaining list of smaller primes.
 
 ## Combining congruences
 
@@ -151,7 +161,7 @@ For each possible $r$, mark the chosen positions, multiples of smaller prime cub
 
 ## Speeding up the final test
 
-If $d\mid r$ and $a\le d<b$, then $d$ divides $g=\gcd(r,\prod_{a\le t<b}t)$. When $g=1$, this excludes the entire trial interval. If $a=250019$, $g<4097a$ and $g$ is coprime to $4096!$, any such divisor must be $d=g$. Indeed the quotient is between 1 and 4,096 and divides $g$. Thus it suffices to test $g$.
+If $d\mid r$ and $a\le d\lt b$, then $d$ divides $g=\gcd(r,\prod_{a\le t\lt b}t)$. When $g=1$, this excludes the entire trial interval. If $a=250019$, $g\lt 4097a$ and $g$ is coprime to $4096!$, any such divisor must be $d=g$. Indeed the quotient is between 1 and 4,096 and divides $g$. Thus it suffices to test $g$.
 
 The product equalities are checked in [SkipPack](SkipPack.lean) through [SkipNext3](SkipNext3.lean). [SkipFast](SkipFast.lean) and [SkipMore](SkipMore.lean) give a conclusion only when the cube root of the remaining cofactor lies below the interval endpoint. If this test is inconclusive, another position must supply the exclusion.
 
